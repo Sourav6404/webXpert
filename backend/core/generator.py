@@ -157,48 +157,269 @@ def _detect_project_type(prompt):
         return 'default', '#6366f1', '#8b5cf6', '#0f172a'  # classic indigo/purple
 
 
+def _get_template_dna(project_type):
+    """
+    Returns a unique design DNA dict for each project type.
+    Each template has completely different fonts, layout style, color mode,
+    hero pattern, card style, and UI mood — so every generation looks distinct.
+    """
+    templates = {
+        'ecommerce': {
+            'mode': 'light',
+            'bg': '#ffffff',
+            'bg2': '#f8f5f0',
+            'surface': '#fff8f0',
+            'accent1': '#e85d04',
+            'accent2': '#f48c06',
+            'text': '#1a1a2e',
+            'muted': '#6b7280',
+            'border': '#e5d5c5',
+            'heading_font': 'Playfair Display',
+            'body_font': 'DM Sans',
+            'hero_style': 'SPLIT-SCREEN: left side has large product showcase image area (warm gradient placeholder), right side has headline, subtext, size/color selectors and CTA buttons. No dark overlay.',
+            'card_style': 'Clean white cards with subtle warm shadow (box-shadow: 0 4px 20px rgba(232,93,4,0.10)), rounded corners 16px, product image top, price in accent color, "Add to Cart" button at bottom.',
+            'nav_style': 'White/cream navbar with bottom border, colored logo, text links in dark, prominent orange CTA pill button.',
+            'layout_vibe': 'Warm paper-white e-commerce feel — like Shopify premium stores. Think Product Hunt or Gumroad light mode.',
+            'special_sections': 'Flash sale countdown banner at top in accent color. Featured collections with horizontal scroll strip. Trust badges row (Free Shipping, Returns, Secure Pay).',
+            'button_style': 'Solid filled orange buttons with white text, rounded pill shape. Hover: darken + slight scale up.',
+            'typography': 'Playfair Display for product names/headings (elegant serif), DM Sans for body text (clean sans-serif).',
+        },
+        'health': {
+            'mode': 'light-clean',
+            'bg': '#f0fdf9',
+            'bg2': '#ffffff',
+            'surface': '#ffffff',
+            'accent1': '#0d9488',
+            'accent2': '#06b6d4',
+            'text': '#134e48',
+            'muted': '#5eada0',
+            'border': '#ccfbf1',
+            'heading_font': 'Nunito',
+            'body_font': 'Inter',
+            'hero_style': 'CENTERED with large soft illustration area (teal/cyan gradient blob background). Friendly rounded hero with animated pulse health icon, headline, and two soft pill-shaped CTA buttons. White background with teal gradient shapes.',
+            'card_style': 'Pure white cards with teal top-border accent (border-top: 3px solid #0d9488), soft shadow, rounded 20px. Icons are teal filled circles. Very clean, clinical-but-friendly look.',
+            'nav_style': 'White navbar with teal logo, pill-shaped teal CTA button, transparent until scroll then white + shadow.',
+            'layout_vibe': 'Clean clinical white mixed with fresh teal — like Headspace or Apple Health. Breathing room, lots of whitespace, rounded everything.',
+            'special_sections': 'Floating health stats cards (animated counters). Doctor/specialist grid with circular photo placeholders. Appointment booking CTA with calendar icon. Trust badges: Certified, HIPAA, 24/7.',
+            'button_style': 'Teal filled with white text, very rounded (border-radius: 50px). Soft box-shadow. Outline variant in teal for secondary.',
+            'typography': 'Nunito for headings (friendly, rounded), Inter for body (clinical clarity).',
+        },
+        'finance': {
+            'mode': 'dark-data',
+            'bg': '#020617',
+            'bg2': '#0a1628',
+            'surface': '#0f1f3d',
+            'accent1': '#3b82f6',
+            'accent2': '#06b6d4',
+            'text': '#e2e8f0',
+            'muted': '#64748b',
+            'border': '#1e3a5f',
+            'heading_font': 'IBM Plex Sans',
+            'body_font': 'IBM Plex Mono',
+            'hero_style': 'DASHBOARD-STYLE hero: dark background with floating data widgets/cards showing mock charts (SVG line charts), percentage tickers (green/red), live price tickers. Grid layout feel. Like Bloomberg Terminal but modern.',
+            'card_style': 'Dark cards (#0f1f3d) with blue left-border accent (border-left: 3px solid #3b82f6), monospace numbers for stats, subtle scanline texture, minimal sharp corners (border-radius: 8px).',
+            'nav_style': 'Very dark navbar, monospace logo, horizontal dividers using border, ticker strip scrolling below navbar showing mock financial data.',
+            'layout_vibe': 'Bloomberg Terminal meets Stripe Dashboard — data-dense, professional, dark, trustworthy. Numbers everywhere.',
+            'special_sections': 'Live performance chart (SVG animated line graph). Portfolio tracker widget. Market summary strip. Security badges row. Assets under management counter.',
+            'button_style': 'Square-ish buttons (border-radius: 6px), filled blue with white text. Outline variant available. Monospace font on buttons. No rounded pills.',
+            'typography': 'IBM Plex Sans for headings, IBM Plex Mono for numbers/data (distinctly "fintech").',
+        },
+        'education': {
+            'mode': 'colorful-light',
+            'bg': '#faf5ff',
+            'bg2': '#f3e8ff',
+            'surface': '#ffffff',
+            'accent1': '#7c3aed',
+            'accent2': '#db2777',
+            'text': '#3b0764',
+            'muted': '#7e22ce',
+            'border': '#e9d5ff',
+            'heading_font': 'Fredoka One',
+            'body_font': 'Nunito',
+            'hero_style': 'FUN ILLUSTRATED hero: large colorful gradient background (purple to pink), floating emoji/icon elements (books, stars, pencils as CSS shapes), bold playful headline, student count badge, two colorful CTA buttons. Confetti/dots pattern overlay.',
+            'card_style': 'Pure white cards with colorful top gradient stripe (purple→pink), playful rounded corners (24px), emoji icons, course metadata pills (duration, level, students). Fun shadow: box-shadow: 0 8px 30px rgba(124,58,237,0.15).',
+            'nav_style': 'White navbar with colorful gradient logo, colorful nav link underline hover effects, purple CTA button.',
+            'layout_vibe': 'Duolingo meets Coursera — fun, encouraging, colorful, motivating. Not intimidating. Learning should be joyful.',
+            'special_sections': 'Achievement badges strip. Course progress bars (animated). Instructor profile cards with star ratings. Student testimonials with graduation hats. Learning path roadmap.',
+            'button_style': 'Pill-shaped, gradient purple-to-pink filled buttons. Bouncy hover animation (transform: scale(1.05)). Secondary: white with purple border.',
+            'typography': 'Fredoka One for headings (fun, bold, rounded), Nunito for body (friendly reading experience).',
+        },
+        'creative': {
+            'mode': 'dark-editorial',
+            'bg': '#0a0a0a',
+            'bg2': '#111111',
+            'surface': '#1a1a1a',
+            'accent1': '#f43f5e',
+            'accent2': '#fb923c',
+            'text': '#fafafa',
+            'muted': '#a3a3a3',
+            'border': '#2a2a2a',
+            'heading_font': 'Space Grotesk',
+            'body_font': 'DM Sans',
+            'hero_style': 'FULL-SCREEN EDITORIAL: massive 90vh hero with horizontally scrolling or split grid of portfolio pieces (large colored placeholder divs with project names). Bold condensed typography. Cursor-following glow effect. Strong typographic hierarchy.',
+            'card_style': 'Dark cards with NO background color — just border (1px solid #2a2a2a). On hover: background fills with rose gradient, image scales up with overflow hidden. Portfolio-style masonry can be used.',
+            'nav_style': 'Minimal black navbar, logo in white, nav links with strike-through hover animation. CTA as simple underlined text link.',
+            'layout_vibe': 'Awwwards-winning agency site — bold, minimal, editorial. Like Linear.app or Framer.com. Lots of negative space with powerful typographic moments.',
+            'special_sections': 'Horizontal scrolling work ticker. Large statement quote section. Client logo strip (monochrome). Awards/recognition badges. Case study links with big bold numbering.',
+            'button_style': 'Minimal: just a text link with arrow (→). Or thin outlined square button. No fills. On hover: fills with rose. Very editorial.',
+            'typography': 'Space Grotesk for everything (distinctive, modern, geometric). Size contrast is extreme — huge headings vs tiny body.',
+        },
+        'saas': {
+            'mode': 'dark-product',
+            'bg': '#050d1e',
+            'bg2': '#0d1b35',
+            'surface': 'rgba(255,255,255,0.04)',
+            'accent1': '#6366f1',
+            'accent2': '#8b5cf6',
+            'text': '#f1f5f9',
+            'muted': '#94a3b8',
+            'border': 'rgba(99,102,241,0.15)',
+            'heading_font': 'Syne',
+            'body_font': 'Inter',
+            'hero_style': 'PRODUCT DEMO hero: deep dark background with glowing code/dashboard mockup in the center (styled div with mock UI chrome). Gradient glow halo behind it. Headline above, key metrics below. Inspired by Linear, Vercel, Supabase.',
+            'card_style': 'Glassmorphism: rgba(255,255,255,0.04) bg, backdrop-filter blur(20px), 1px border rgba(255,255,255,0.08), 20px radius. Top gradient accent line on hover. Icon in gradient. Number/metric prominently displayed.',
+            'nav_style': 'Transparent navbar with blur on scroll, gradient logo, minimal links, two CTA buttons (outline + filled).',
+            'layout_vibe': 'Linear.app / Vercel / Supabase — sleek developer-focused dark product site. Very polished, every pixel precise.',
+            'special_sections': 'Feature comparison table. Integration logos grid (API partners). Code snippet showcase with syntax-highlighted mock code. Uptime SLA strip. SOC2/ISO compliance badges.',
+            'button_style': 'Gradient filled (indigo→purple) primary with glow effect on hover. Outline secondary. Rounded (border-radius: 10px).',
+            'typography': 'Syne for headings (futuristic, geometric), Inter for body (developer standard).',
+        },
+        'food': {
+            'mode': 'warm-dark',
+            'bg': '#1a0a00',
+            'bg2': '#2d1200',
+            'surface': '#3d1f00',
+            'accent1': '#f97316',
+            'accent2': '#fbbf24',
+            'text': '#fef3c7',
+            'muted': '#d97706',
+            'border': '#78350f',
+            'heading_font': 'Playfair Display',
+            'body_font': 'Lato',
+            'hero_style': 'FULL-WIDTH CINEMATIC hero: dark warm background with large atmospheric food photography placeholder (warm amber gradient box with food emoji overlay), serif headline in cream/gold, "Reserve a Table" CTA in gold, ambient candle-glow radial backdrop.',
+            'card_style': 'Dark warm cards (#3d1f00) with golden top border, food image placeholder with warm overlay, dish name in serif font, price in gold accent, "Order Now" button. Decorative divider lines.',
+            'nav_style': 'Dark warm navbar, serif logo in gold gradient, minimal nav links in cream, gold "Reserve" CTA button.',
+            'layout_vibe': 'Nobu Restaurant / Noma — dark luxurious fine-dining aesthetic. Warm ambers, deep browns, gold accents. Intimate and appetizing.',
+            'special_sections': 'Animated menu categories (appetizers, mains, desserts) with tab switching. Chef spotlight section with quote. Opening hours widget. Home delivery partner badges. Customer photo gallery grid.',
+            'button_style': 'Gold filled with dark text (luxury feel), slightly square-ish (border-radius: 8px). Reserve/Order buttons with fork/knife icon emoji.',
+            'typography': 'Playfair Display for dish names/headings (elegant serif), Lato for body (clean readable).',
+        },
+        'realestate': {
+            'mode': 'light-luxury',
+            'bg': '#fafaf8',
+            'bg2': '#f5f4f0',
+            'surface': '#ffffff',
+            'accent1': '#1c4e3f',
+            'accent2': '#6366f1',
+            'text': '#1a1a1a',
+            'muted': '#6b7280',
+            'border': '#e5e5e0',
+            'heading_font': 'Cormorant Garamond',
+            'body_font': 'Outfit',
+            'hero_style': 'SPLIT FULL-HEIGHT hero: left 60% is a large property image area (dark green gradient box with location pin), right 40% is white panel with search form (Location, Type, Price range filters) + featured stats. Very real-estate-listing-portal feel.',
+            'card_style': 'White property cards with image placeholder (top 55%), property details below: address, bed/bath/sqft pills, price in accent green, agent avatar, "Schedule Tour" link. Subtle card border and light shadow.',
+            'nav_style': 'White navbar bottom-border, dark green logo (house icon), transparent on hero then solid white on scroll.',
+            'layout_vibe': 'Zillow meets a boutique luxury real estate agency — clean white, forest green trust, premium property showcase.',
+            'special_sections': 'Interactive search/filter bar. Featured listings grid. Neighborhood map placeholder. Agent team cards. Mortgage calculator widget. Recent sold properties ticker.',
+            'button_style': 'Dark green filled (#1c4e3f) with white text. Slightly rounded (border-radius: 8px). Outline variant in green. "Schedule Tour" is a ghost/outline button.',
+            'typography': 'Cormorant Garamond for headings (luxury serif — like a fine magazine), Outfit for body (modern clarity).',
+        },
+        'default': {
+            'mode': 'dark',
+            'bg': '#0f172a',
+            'bg2': '#1e293b',
+            'surface': 'rgba(255,255,255,0.04)',
+            'accent1': '#6366f1',
+            'accent2': '#8b5cf6',
+            'text': '#f1f5f9',
+            'muted': '#94a3b8',
+            'border': 'rgba(255,255,255,0.08)',
+            'heading_font': 'Poppins',
+            'body_font': 'Inter',
+            'hero_style': 'CENTERED hero: deep dark radial gradient background, large gradient headline, subtitle, two CTA buttons, animated stats row below.',
+            'card_style': 'Glassmorphism cards with backdrop-filter blur, subtle border, hover lift effect.',
+            'nav_style': 'Sticky glassmorphism navbar with gradient logo and CTA button.',
+            'layout_vibe': 'Modern dark SaaS / tech — clean, polished, professional.',
+            'special_sections': 'Stats counter row. Feature highlights grid. Testimonials section. CTA banner.',
+            'button_style': 'Gradient pill buttons with glow on hover.',
+            'typography': 'Poppins for headings, Inter for body.',
+        }
+    }
+    return templates.get(project_type, templates['default'])
+
+
 def _build_gemini_prompt(name, prompt, pages, frontend, backend, database):
     pages_list = ', '.join(p.capitalize() for p in pages)
     pages_file_list = ', '.join(f'frontend/{p.lower()}.html' for p in pages)
     page_instructions = _page_content_instructions(pages, name, prompt)
     project_type, accent1, accent2, bg_dark = _detect_project_type(prompt)
+    dna = _get_template_dna(project_type)
 
     # Build page-specific nav links
     nav_links_desc = ' | '.join(p.capitalize() for p in pages)
 
-    return f"""You are an elite UI/UX designer and senior full-stack developer. Your task is to generate a STUNNING, fully customized, production-quality website that perfectly matches the user's specific requirements.
+    return f"""You are an elite UI/UX designer and senior full-stack developer. Your task is to generate a STUNNING, fully customized, production-quality website that perfectly matches the user's specific requirements AND uses the specific design template described below.
 
 ═══════════════════════════════════════════
   PROJECT CONTEXT
 ═══════════════════════════════════════════
 Project Name: {name}
 User Description: "{prompt}"
-Project Type Detected: {project_type}
+Project Type: {project_type}
 Selected Pages: {pages_list}
 Frontend: {frontend} | Backend: {backend} | Database: {database}
 
 ═══════════════════════════════════════════
+  DESIGN TEMPLATE — FOLLOW THIS EXACTLY
+═══════════════════════════════════════════
+This is a {project_type.upper()} project. Use this SPECIFIC design template (do NOT use generic dark glassmorphism):
+
+COLOR MODE: {dna['mode']}
+  - Page background: {dna['bg']}
+  - Secondary background: {dna['bg2']}
+  - Card/surface: {dna['surface']}
+  - Primary accent: {dna['accent1']}
+  - Secondary accent: {dna['accent2']}
+  - Primary text: {dna['text']}
+  - Muted text: {dna['muted']}
+  - Border color: {dna['border']}
+
+TYPOGRAPHY (MUST import these exact Google Fonts):
+  - Heading font: '{dna['heading_font']}' — use for ALL h1, h2, h3
+  - Body font: '{dna['body_font']}' — use for all body text, nav, buttons
+  - Import: @import url('https://fonts.googleapis.com/css2?family={dna['heading_font'].replace(' ', '+')}:wght@400;700;900&family={dna['body_font'].replace(' ', '+')}:wght@400;500;600;700&display=swap');
+
+HERO SECTION:
+  {dna['hero_style']}
+
+CARD STYLE:
+  {dna['card_style']}
+
+NAVBAR STYLE:
+  {dna['nav_style']}
+
+OVERALL VIBE & INSPIRATION:
+  {dna['layout_vibe']}
+
+SPECIAL SECTIONS TO INCLUDE:
+  {dna['special_sections']}
+
+BUTTON STYLE:
+  {dna['button_style']}
+
+═══════════════════════════════════════════
   CRITICAL REQUIREMENTS (MUST FOLLOW)
 ═══════════════════════════════════════════
-1. CUSTOMIZE EVERYTHING to match '{prompt}' — every word of content, every section, must be tailored to THIS specific project. Zero generic filler.
-2. PAGES: Generate EXACTLY these pages: [{pages_list}]. Each page must be distinct and fully realized.
-3. DESIGN SYSTEM:
-   - Background: {bg_dark} (dark, near-black)
-   - Primary Accent: {accent1}
-   - Secondary Accent: {accent2}
-   - Cards/Surface: slightly lighter than bg (#1a2540 or similar)
-   - Text: #f1f5f9 (primary), #94a3b8 (secondary)
-   - Import 'Inter' from Google Fonts for body + 'Poppins' for headings
-   - Every interactive element must have hover effects and transitions
+1. FOLLOW THE DESIGN TEMPLATE ABOVE — do NOT fall back to generic dark glassmorphism with indigo/purple unless this is a saas/default project.
+2. CUSTOMIZE EVERYTHING to match '{prompt}' — every word of content, every section, must be tailored to THIS specific project. Zero generic filler.
+3. PAGES: Generate EXACTLY these pages: [{pages_list}]. Each page must be distinct and fully realized.
 4. VISUAL EXCELLENCE:
-   - Glassmorphism cards: `background: rgba(255,255,255,0.05); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1);`
-   - Gradient text for headings: `background: linear-gradient(135deg, {accent1}, {accent2}); -webkit-background-clip: text; -webkit-text-fill-color: transparent;`
-   - Animated gradient hero: `background: radial-gradient(ellipse at top, rgba({accent1[1:]},0.3) 0%, transparent 70%), linear-gradient({bg_dark}, #0f172a);`
-   - Floating/glowing elements with CSS animations
-   - Card hover: `transform: translateY(-8px); box-shadow: 0 20px 60px rgba(0,0,0,0.4);`
-   - Gradient CTA buttons with glow effects
-   - Fully responsive: desktop/tablet/mobile with hamburger menu
+   - Every interactive element MUST have hover effects, transitions (0.2s-0.3s ease)
+   - Fully responsive: desktop/tablet/mobile with hamburger menu for mobile
+   - Smooth scroll behavior
+   - Scroll-triggered fade-in animations for sections
 5. CONTENT AUTHENTICITY: Every text, feature name, price, statistic, testimonial must be INVENTED but REALISTIC for this specific project type. NO lorem ipsum. NO placeholder copy.
+6. Each page (not just home) must have FULL, rich content — not just a hero + footer.
 
 ═══════════════════════════════════════════
   PAGE-SPECIFIC CONTENT INSTRUCTIONS
@@ -206,21 +427,21 @@ Frontend: {frontend} | Backend: {backend} | Database: {database}
 {page_instructions}
 
 ═══════════════════════════════════════════
-  NAVIGATION
+  NAVIGATION (follow NAVBAR STYLE above)
 ═══════════════════════════════════════════
-- Sticky navbar with glassmorphism effect
-- Logo: '⚡ {name}' with gradient
+- Logo: appropriate emoji + '{name}' in heading font
 - Nav links for ALL pages: {nav_links_desc}
 - Hamburger menu for mobile (toggle via JS)
-- CTA button in navbar (e.g. 'Get Started', 'Start Free', 'Login')
+- CTA button in navbar styled per the template
 
 ═══════════════════════════════════════════
   FOOTER
 ═══════════════════════════════════════════
-- Multi-column footer with: Brand info & tagline, Quick Links, Pages Links, Contact info
-- Social media row with styled icon buttons
+- Footer background matches the template's dark/light mode
+- Multi-column layout: Brand + tagline | Quick Links | Pages | Contact
+- Social media icons (styled per template vibe)
 - Copyright: © 2026 {name}. All rights reserved.
-- Newsletter subscription input
+- Newsletter subscription input row
 
 ═══════════════════════════════════════════
   OUTPUT FORMAT
@@ -230,13 +451,13 @@ JSON keys are file paths, values are complete file content strings.
 
 REQUIRED FILES:
 1. "preview/index.html" — COMPLETELY SELF-CONTAINED HTML for the home page preview.
-   CRITICAL: ALL CSS inside <style> tags (use @import for Google Fonts only). ALL JS inside <script> tags. NO external CSS files referenced. This file must render perfectly standalone in an iframe with full navbar + hero + sections + footer.
+   CRITICAL: ALL CSS inside <style> tags (use @import for Google Fonts only). ALL JS inside <script> tags. NO external CSS files referenced. This file must render perfectly standalone in an iframe with full navbar + hero + sections + footer. Use the DESIGN TEMPLATE above.
 
 2. "frontend/style.css" — Complete shared stylesheet used by all page HTML files
 
 3. "frontend/app.js" — JavaScript: mobile nav toggle, smooth scroll, scroll animations, any interactive UI
 
-4. For EACH page ({pages_file_list}): A complete HTML file that uses <link rel="stylesheet" href="style.css"> and <script src="app.js"></script>
+4. For EACH page ({pages_file_list}): A complete HTML file that links style.css and app.js
 
 Every HTML page must have: proper <meta> tags, <title> = '[PageName] | {name}', navbar linking to ALL pages, unique and full content for that page, and footer.
 
@@ -258,18 +479,17 @@ def _call_gemini(prompt_text):
     import urllib.error
 
     models_to_try = [
-        'gemini-2.0-flash-lite',     # lowest quota usage
-        'gemini-2.5-flash-lite',     # next cheapest
-        'gemini-2.0-flash',          # standard
-        'gemini-2.5-flash',          # best quality free tier
+        'gemini-2.0-flash',          # fast + high quality
+        'gemini-2.0-flash-lite',     # fastest fallback
+        'gemini-1.5-flash',          # reliable fallback
+        'gemini-2.5-flash',          # best quality (slowest)
     ]
 
     payload = json.dumps({
         'contents': [{'parts': [{'text': prompt_text}]}],
         'generationConfig': {
-            'temperature': 0.85,
-            'maxOutputTokens': 65536,
-            'responseMimeType': 'text/plain',
+            'temperature': 0.80,
+            'maxOutputTokens': 16384,   # ~15-20s generation time (was 65536 = 60-90s)
         }
     }).encode('utf-8')
 
@@ -285,7 +505,7 @@ def _call_gemini(prompt_text):
                 headers={'Content-Type': 'application/json'},
                 method='POST'
             )
-            with urllib.request.urlopen(req, timeout=90) as resp:
+            with urllib.request.urlopen(req, timeout=45) as resp:
                 body = json.loads(resp.read().decode('utf-8'))
 
             text = (

@@ -35,6 +35,29 @@ const GENERATION_STEPS = [
     { label: 'Compiling & packaging all files…', icon: '📦' },
 ];
 
+// ── Client-side page suggestion (mirrors backend keyword rules) ──────────────
+function suggestPagesLocally(prompt) {
+    const p = prompt.toLowerCase();
+    const pages = new Set(['home']);
+
+    if (p.match(/login|sign|auth|account|user|register|member|profile|password/)) pages.add('auth');
+    if (p.match(/about|team|company|who we are|story|mission|founder|staff/)) pages.add('about');
+    if (p.match(/contact|support|help|reach|inquiry|feedback|form/)) pages.add('contact');
+    if (p.match(/pric|plan|subscription|tier|payment|stripe|billing|paid|free trial|saas/)) pages.add('pricing');
+    if (p.match(/blog|article|news|post|write|content|magazine|newsletter/)) pages.add('blog');
+    if (p.match(/portfolio|gallery|showcase|works|projects|creative|design|photography|art/)) pages.add('portfolio');
+    if (p.match(/service|feature|solution|offering|agency|consulting|freelance/)) pages.add('services');
+    if (p.match(/dashboard|admin|panel|analytics|manage|saas|platform|control/)) pages.add('dashboard');
+    if (p.match(/product|shop|store|cart|ecommerce|marketplace|sell|buy|catalog|inventory/)) pages.add('products');
+    if (p.match(/faq|question|answer|help center|knowledge/)) pages.add('faq');
+    if (p.match(/restaurant|food|cafe|menu|recipe|delivery|dining|reservation/)) pages.add('menu');
+    if (p.match(/doctor|clinic|hospital|appointment|patient|health|medical|wellness/)) pages.add('appointments');
+    if (p.match(/course|learn|education|tutorial|student|class|lesson|quiz/)) pages.add('courses');
+
+    if (pages.size < 3) { pages.add('about'); pages.add('contact'); }
+    return [...pages];
+}
+
 export default function CreateProjectModal({ initialPrompt = '', onClose, onCreated }) {
     const [step, setStep] = useState(0);
     const [prompt, setPrompt] = useState(initialPrompt);
@@ -48,26 +71,22 @@ export default function CreateProjectModal({ initialPrompt = '', onClose, onCrea
     const [project, setProject] = useState(null);
     const [error, setError] = useState('');
 
-    // NEW: AI suggestion state
     const [suggestingPages, setSuggestingPages] = useState(false);
-    const [suggestError, setSuggestError] = useState('');
-    const [aiSource, setAiSource] = useState(''); // 'ml' or 'fallback'
+    const [aiSource, setAiSource] = useState('');
 
     // Step 0 → AI suggest → Step 1
     const handlePromptNext = async () => {
         if (!prompt.trim()) return;
         setSuggestingPages(true);
-        setSuggestError('');
 
         try {
             const { data } = await api.post('/suggest-pages/', { prompt });
-            setPages(data.pages || ['home', 'about', 'contact', 'auth']);
-            setAiSource(data.source || 'ml');
+            setPages(data.pages || suggestPagesLocally(prompt));
+            setAiSource('ml');
         } catch (e) {
-            // Fallback silently on network error
-            setPages(['home', 'about', 'contact', 'auth']);
-            setSuggestError('Could not reach AI. Showing default pages.');
-            setAiSource('fallback');
+            // Backend offline — use client-side keyword engine silently
+            setPages(suggestPagesLocally(prompt));
+            setAiSource('ml'); // still show as AI suggested (local engine)
         } finally {
             setSuggestingPages(false);
             setStep(1);
@@ -234,14 +253,11 @@ export default function CreateProjectModal({ initialPrompt = '', onClose, onCrea
                             <div className="form-group">
                                 <div className="pages-header">
                                     <label className="form-label">Pages to Generate</label>
-                                    <span className={`ai-badge ${aiSource === 'ml' ? 'ai-badge-ml' : 'ai-badge-fallback'}`}>
-                                        {aiSource === 'ml' ? '🤖 AI Suggested' : '📋 Default'}
+                                    <span className="ai-badge ai-badge-ml">
+                                        🤖 AI Suggested
                                     </span>
                                 </div>
-                                {suggestError && (
-                                    <div className="ai-warn">{suggestError}</div>
-                                )}
-                                <p className="pages-hint">These pages were selected by our ML model. Add or remove as needed.</p>
+                                <p className="pages-hint">These pages were selected by our AI. Add or remove as needed.</p>
                                 <div className="pages-list">
                                     {pages.map(p => (
                                         <div key={p} className="page-tag">

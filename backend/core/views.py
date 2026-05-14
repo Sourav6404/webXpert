@@ -11,30 +11,6 @@ from .serializers import (
     ProjectSerializer, ProjectCreateSerializer, TeamMemberSerializer
 )
 from .generator import generate_project_code
-import os, pickle
-
-# -- Load ML model once at module level (lazy) ---------------------------------
-_ML_DIR = os.path.join(os.path.dirname(__file__), '..', 'ml')
-_ml_vectorizer = None
-_ml_model      = None
-_ml_binarizer  = None
-_ML_LOADED     = False
-
-def _load_ml_model():
-    global _ml_vectorizer, _ml_model, _ml_binarizer, _ML_LOADED
-    if _ML_LOADED:
-        return
-    try:
-        with open(os.path.join(_ML_DIR, 'vectorizer.pkl'), 'rb') as f:
-            _ml_vectorizer = pickle.load(f)
-        with open(os.path.join(_ML_DIR, 'page_model.pkl'), 'rb') as f:
-            _ml_model = pickle.load(f)
-        with open(os.path.join(_ML_DIR, 'mlb.pkl'), 'rb') as f:
-            _ml_binarizer = pickle.load(f)
-        _ML_LOADED = True
-    except Exception as e:
-        print(f'[WebXpert] ML model load failed: {e}')
-        _ML_LOADED = False
 
 
 # ── Auth Views ───────────────────────────────────────────────────────────────
@@ -79,30 +55,62 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def suggest_pages(request):
-    """Use the trained ML model to suggest pages for a given prompt."""
-    prompt = request.data.get('prompt', '').strip()
+    """Instantly suggest pages using keyword rules — no ML model needed."""
+    prompt = request.data.get('prompt', '').strip().lower()
+
     if not prompt:
-        return Response({'pages': ['home', 'about', 'contact', 'auth']}, status=200)
+        return Response({'pages': ['home', 'about', 'contact', 'auth'], 'source': 'default'})
 
-    _load_ml_model()
+    pages = set()
 
-    FALLBACK = ['home', 'about', 'contact', 'auth']
+    # Always include home
+    pages.add('home')
 
-    if not _ML_LOADED or _ml_model is None:
-        return Response({'pages': FALLBACK, 'source': 'fallback'}, status=200)
+    # Auth / Login / Signup
+    if any(k in prompt for k in ['login', 'sign', 'auth', 'account', 'user', 'register', 'member', 'profile', 'password']):
+        pages.add('auth')
 
-    try:
-        X = _ml_vectorizer.transform([prompt])
-        pred = _ml_model.predict(X)
-        pages = list(_ml_binarizer.inverse_transform(pred)[0])
-        # Always include 'home'
-        if 'home' not in pages:
-            pages.insert(0, 'home')
-        if not pages:
-            pages = FALLBACK
-        return Response({'pages': sorted(pages), 'source': 'ml'})
-    except Exception as e:
-        return Response({'pages': FALLBACK, 'source': 'fallback', 'error': str(e)}, status=200)
+    # About / Team
+    if any(k in prompt for k in ['about', 'team', 'company', 'who we are', 'story', 'mission', 'founders', 'staff']):
+        pages.add('about')
+
+    # Contact / Support
+    if any(k in prompt for k in ['contact', 'support', 'help', 'reach', 'inquiry', 'feedback', 'form']):
+        pages.add('contact')
+
+    # Pricing / Plans
+    if any(k in prompt for k in ['pricing', 'plan', 'subscription', 'tier', 'payment', 'stripe', 'billing', 'paid', 'free trial', 'saas']):
+        pages.add('pricing')
+
+    # Blog / News / Articles
+    if any(k in prompt for k in ['blog', 'article', 'news', 'post', 'write', 'content', 'magazine', 'newsletter']):
+        pages.add('blog')
+
+    # Portfolio / Gallery / Works
+    if any(k in prompt for k in ['portfolio', 'gallery', 'showcase', 'works', 'projects', 'creative', 'design', 'photography', 'art']):
+        pages.add('portfolio')
+
+    # Services / Features / Solutions
+    if any(k in prompt for k in ['service', 'feature', 'solution', 'offering', 'agency', 'consulting', 'freelance']):
+        pages.add('services')
+
+    # Dashboard / Admin panel
+    if any(k in prompt for k in ['dashboard', 'admin', 'panel', 'analytics', 'manage', 'saas', 'platform', 'control']):
+        pages.add('dashboard')
+
+    # Products / Shop / Store
+    if any(k in prompt for k in ['product', 'shop', 'store', 'cart', 'ecommerce', 'marketplace', 'sell', 'buy', 'catalog', 'inventory']):
+        pages.add('products')
+
+    # FAQ
+    if any(k in prompt for k in ['faq', 'question', 'answer', 'help center', 'knowledge']):
+        pages.add('faq')
+
+    # Make sure we have at least 3 sensible pages
+    if len(pages) < 3:
+        pages.update(['about', 'contact'])
+
+    return Response({'pages': sorted(pages), 'source': 'rules'})
 
 
 # -- Project Views -------------------------------------------------------------
